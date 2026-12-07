@@ -219,7 +219,15 @@ $('f').addEventListener('submit',async e=>{
 
 load();
 setInterval(()=>{if(!document.hidden)load()},15000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();checkUpdate()}});
+const BUILD='2026-12-07c';
+async function checkUpdate(){
+  try{const h=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();
+    const m=h.match(/const BUILD='([^']+)'/);
+    if(m&&m[1]!==BUILD&&!$('txt').value&&!$('lnk').value&&!$('to').value)location.replace(location.pathname+'?v='+encodeURIComponent(m[1]));
+  }catch(e){}
+}
+checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);
 }
 </script>
 </body>
