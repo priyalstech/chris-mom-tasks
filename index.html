@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f4a33">
+<meta name="apple-mobile-web-app-title" content="Chris Mom">
+<meta name="description" content="Post a secret task for your Chris Child, anonymously.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4a33'/%3E%3Crect x='14' y='26' width='36' height='28' rx='3' fill='%23c8102e'/%3E%3Crect x='10' y='18' width='44' height='10' rx='3' fill='%23e33a52'/%3E%3Crect x='29' y='18' width='6' height='36' fill='%23e8b04a'/%3E%3C/svg%3E">
+<title>Chris Mom Task Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful family game; secret and a little mischievous.
+   IDEA: a string of brown-paper gift tags hung on a garland, one tag per secret task.
+   PICTURE: the board itself: tags swinging on twine under a garland of lights.
+   COLOUR and TYPE: pine green field, berry red accent, kraft-paper tags, gold lights; Mountains of Christmas title, Nunito body.
+   LAYOUT: modest title band with garland, one calm form, then filter chips and the tag wall. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4efe4,#0c1a14);--ink:light-dark(#1d2a22,#efe9dc);--soft:light-dark(#5d6b61,#a9b5ab);
+ --pine:light-dark(#0f4a33,#0f3a28);--pine2:light-dark(#0b3a28,#082a1d);--berry:#c8102e;--gold:#e8b04a;
+ --tag:light-dark(#e9d2a6,#c9ad7c);--tagink:#2b1d0e;--card:light-dark(#fffdf8,#13261d);--line:light-dark(#d9d0bd,#264034)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+header{background:linear-gradient(180deg,var(--pine),var(--pine2));color:#fbf6ea;padding-bottom:30px;position:relative}
+header svg{display:block;width:100%;height:56px}
+h1{font:700 clamp(38px,6vw,56px)/1.05 "Mountains of Christmas",Georgia,serif;margin:6px 0 8px;text-wrap:balance}
+header p{margin:0;max-width:60ch;color:#d8e6dc;font-size:17px}
+.form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:-22px;position:relative;box-shadow:0 10px 30px -18px #0007;max-width:720px}
+.form h2,.board h2{font-size:22px;margin:0 0 12px;line-height:1.2}
+.row{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+label{display:block;font-weight:800;font-size:15px;margin-bottom:5px}
+input,textarea{width:100%;font:16px/1.4 Nunito,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
+textarea{min-height:96px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hint{font-size:13px;color:var(--soft);display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+button{font:800 16px Nunito,sans-serif;min-height:44px;border-radius:999px;border:0;cursor:pointer;padding:0 20px}
+.primary{background:var(--berry);color:#fff;margin-top:6px}
+.primary:hover{filter:brightness(1.08)}.primary:disabled{opacity:.55;cursor:default}
+.msg{min-height:22px;font-size:14px;margin-top:8px;color:var(--soft)}.msg.err{color:var(--berry)}
+.board{padding-top:8px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.chip{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:0 14px;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
+.toggle{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;min-height:44px}
+.toggle input{width:20px;height:20px;min-height:0;accent-color:var(--berry)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:34px 22px;padding-top:26px;position:relative}
+.tag{position:relative;background:var(--tag);color:var(--tagink);padding:30px 18px 14px;border-radius:6px 6px 10px 10px;clip-path:polygon(18% 0,82% 0,100% 14%,100% 100%,0 100%,0 14%);box-shadow:0 8px 16px -10px #0008;transform:rotate(var(--r,0deg));transform-origin:50% -20px;display:flex;flex-direction:column;gap:8px;min-height:180px}
+.tag::before{content:"";position:absolute;top:10px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px #8a6a3d}
+.holder{position:relative}
+.holder::before{content:"";position:absolute;left:50%;top:-26px;height:38px;border-left:2px solid #8a6a3d;z-index:1}
+.to{font:700 24px/1.1 "Mountains of Christmas",Georgia,serif;color:var(--berry)}
+.to small{font:600 13px Nunito,sans-serif;color:#6b5434;display:block;margin-bottom:2px}
+.task{font-size:16.5px;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.meta{font-size:13px;color:#6b5434;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{min-height:36px;padding:0 12px;font-size:14px;background:#fff8;color:var(--tagink);border:1px solid #8a6a3d66}
+.acts button.del{color:#8b0c20}
+.acts button.yes{background:var(--berry);color:#fff;border-color:var(--berry)}
+.done .tag{opacity:.72}
+.done .task{text-decoration:line-through;text-decoration-color:#8a6a3d}
+.stamp{position:absolute;right:10px;top:26px;transform:rotate(-12deg);border:2.5px solid var(--pine);color:var(--pine);font-weight:800;font-size:14px;padding:1px 8px;border-radius:6px;background:#fff6}
+.empty{grid-column:1/-1;text-align:center;color:var(--soft);padding:30px 10px;border:2px dashed var(--line);border-radius:14px}
+.note{font-size:13px;color:var(--soft);margin-top:28px;max-width:70ch}
+.new .tag{animation:drop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translateY(-30px) rotate(8deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.new .tag{animation:none}}
+@media(max-width:600px){.toggle{margin-left:0}.form{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 1200 56" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 8 Q150 50 300 14 T600 14 T900 14 T1200 10" fill="none" stroke="#2f6b4c" stroke-width="3"/>
+    <g id="lights"></g>
+  </svg>
+  <div class="wrap" style="padding:0 max(5vw,16px)">
+    <h1>Chris Mom &amp; Chris Child</h1>
+    <p>Leave a secret task for your Chris Child. No sign-in, no names: every task is posted from “a Chris Mom”.</p>
+  </div>
+</header>
+
+<main class="wrap band" style="padding-top:0">
+  <form class="form" id="f" autocomplete="off">
+    <h2>Post a secret task</h2>
+    <div class="row">
+      <div>
+        <label for="to">For (Chris Child’s name)</label>
+        <input id="to" maxlength="40" list="names" placeholder="e.g. Anu" required>
+        <datalist id="names"></datalist>
+      </div>
+      <div>
+        <label for="txt">Task</label>
+        <textarea id="txt" maxlength="280" placeholder="e.g. Make everyone tea after dinner tonight" required></textarea>
+        <div class="hint"><span>Your name is never saved.</span><span id="count">0 / 280</span></div>
+      </div>
+    </div>
+    <button class="primary" id="go" type="submit" disabled>Post anonymously</button>
+    <div class="msg" id="msg" role="status">Connecting to the board…</div>
+  </form>
+
+  <section class="board" aria-labelledby="bh">
+    <h2 id="bh" style="margin-top:34px">The task wall</h2>
+    <div class="bar" id="bar"></div>
+    <div class="wall" id="wall"><div class="empty">Loading tasks…</div></div>
+    <p class="note">Tasks are anonymous: the page stores only the child’s name, the task and the time. As in any small group, the timing of a post can still give a hint, so post whenever you like.</p>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lights=$('lights');
+lights.innerHTML=Array.from({length:24},(_,i)=>{const x=25+i*48.5,y=14+Math.sin((x/300)*Math.PI)*18*(Math.floor(x/300)%2?-0.2:1);
+  const c=['#e8b04a','#c8102e','#f6e7b0','#4fb37a'][i%4];return `<circle cx="${x}" cy="${y+8}" r="5" fill="${c}"/>`}).join('');
+
+const API='https://ohnenlcyqekkgbeuarep.supabase.co/rest/v1/chris_tasks',KEY='sb_publishable_1PRwP7fwhEOuYs3QhSMFBQ_6mlTBnnJ';
+async function api(q='',opt={}){
+  const r=await fetch(API+q,{...opt,headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'return=minimal',...(opt.headers||{})}});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.status===204||opt.method&&opt.method!=='GET'?null:r.json();
+}
+let tasks=[],filter='all',showDone=true,known=new Set(),confirmId=null,first=true,busy=false;
+async function load(){
+  if(busy)return;busy=true;
+  try{
+    const rows=await api('?select=id,to_name,task,done,created_at&order=created_at.desc&limit=500');
+    tasks=rows.map(v=>({id:String(v.id),to:String(v.to_name||'Someone').slice(0,40),text:String(v.task||'').slice(0,280),at:Date.parse(v.created_at)||0,done:!!v.done}));
+    if(/Connect|reach|offline/.test($('msg').textContent))msg('');
+    $('go').disabled=false;render();
+  }catch(e){msg(tasks.length?'You seem to be offline. Showing the last tasks loaded.':'Can’t reach the task wall. Check your internet and pull to refresh.',true);
+    if(!tasks.length)$('wall').innerHTML='<div class="empty">Couldn’t load tasks yet.</div>'}
+  busy=false;
+}
+const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
+const ago=ms=>{const s=(Date.now()-ms)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' min ago';
+  if(s<86400)return Math.floor(s/3600)+' h ago';return new Date(ms).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
+const tilt=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))|0;return ((h%7)-3)*0.8};
+const norm=s=>s.trim().replace(/\s+/g,' ');
+
+function render(){
+  const names=[...new Set(tasks.map(t=>t.to))].sort((a,b)=>a.localeCompare(b));
+  $('names').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
+  if(filter!=='all'&&!names.includes(filter))filter='all';
+  $('bar').innerHTML=['all',...names].map(n=>{const k=n==='all'?tasks.length:tasks.filter(t=>t.to===n).length;
+    return `<button type="button" class="chip" data-f="${esc(n)}" aria-pressed="${filter===n}">${n==='all'?'Everyone':esc(n)} (${k})</button>`}).join('')+
+    `<label class="toggle"><input type="checkbox" id="sd" ${showDone?'checked':''}> Show done</label>`;
+  const list=tasks.filter(t=>(filter==='all'||t.to===filter)&&(showDone||!t.done));
+  if(!list.length){$('wall').innerHTML=`<div class="empty">${tasks.length?'No tasks match this view.':'No tasks yet. Be the first Chris Mom to post one!'}</div>`;return}
+  $('wall').innerHTML=list.map(t=>`<div class="holder${t.done?' done':''}${known.has(t.id)||first?'':' new'}">
+    <article class="tag" style="--r:${tilt(t.id)}deg">
+      ${t.done?'<span class="stamp">Done</span>':''}
+      <div class="to"><small>For</small>${esc(t.to)}</div>
+      <div class="task">${esc(t.text)}</div>
+      <div class="meta"><span>from a Chris Mom · ${esc(ago(t.at))}</span>
+        <span class="acts">${confirmId===t.id
+          ?`<button type="button" class="yes" data-a="del" data-id="${esc(t.id)}">Yes, remove</button><button type="button" data-a="cancel">Keep</button>`
+          :`<button type="button" data-a="done" data-id="${esc(t.id)}">${t.done?'Undo':'Mark done'}</button><button type="button" class="del" data-a="ask" data-id="${esc(t.id)}">Remove</button>`}</span></div>
+    </article></div>`).join('');
+  first=false;tasks.forEach(t=>known.add(t.id));
+}
+
+$('bar').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;render()}});
+$('bar').addEventListener('change',e=>{if(e.target.id==='sd'){showDone=e.target.checked;render()}});
+$('wall').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  if(a==='ask'){confirmId=id;render();return}
+  if(a==='cancel'){confirmId=null;render();return}
+  const t=tasks.find(x=>x.id===id);if(!t)return;b.disabled=true;
+  try{
+    const q='?id=eq.'+encodeURIComponent(id);
+    if(a==='done'){await api(q,{method:'PATCH',body:JSON.stringify({done:!t.done})});t.done=!t.done}
+    if(a==='del'){confirmId=null;await api(q,{method:'DELETE'});tasks=tasks.filter(x=>x.id!==id)}
+    render();load();
+  }catch(err){msg('Could not update that task. Please try again.',true);b.disabled=false}
+});
+
+$('txt').addEventListener('input',()=>{$('count').textContent=$('txt').value.length+' / 280'});
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const to=norm($('to').value).slice(0,40),text=$('txt').value.trim().slice(0,280);
+  if(!to||!text){msg('Add the Chris Child’s name and a task.',true);return}
+  const match=[...new Set(tasks.map(t=>t.to))].find(n=>n.toLowerCase()===to.toLowerCase());
+  $('go').disabled=true;msg('Posting…');
+  try{await api('',{method:'POST',body:JSON.stringify({to_name:match||to,task:text})});
+    $('txt').value='';$('count').textContent='0 / 280';msg('Posted anonymously. Your Chris Child will see it on the wall.');
+    await load()}
+  catch(err){msg('Could not post. Check your internet and try again.',true)}
+  $('go').disabled=false;
+});
+
+load();
+setInterval(()=>{if(!document.hidden&&!confirmId)load()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+</script>
+</body>
+</html>
