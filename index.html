@@ -161,10 +161,11 @@ const linkify=txt=>String(txt).split(/(https?:\/\/[^\s<>"]+)/gi).map((p,i)=>{
   return esc(p)}).join('');
 
 function render(){
-  const names=[...new Set(tasks.map(t=>t.to))].sort((a,b)=>a.localeCompare(b));
-  $('names').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
-  if(filter!=='all'&&!names.includes(filter))filter='all';
   const live=tasks.filter(t=>!t.arch),nArch=tasks.length-live.length;
+  const byName=l=>[...new Set(l.map(t=>t.to))].sort((a,b)=>a.localeCompare(b));
+  const names=byName(showArch?tasks:live);
+  $('names').innerHTML=byName(tasks).map(n=>`<option value="${esc(n)}">`).join('');
+  if(filter!=='all'&&!names.includes(filter))filter='all';
   $('bar').innerHTML=['all',...names].map(n=>{const k=n==='all'?live.length:live.filter(t=>t.to===n).length;
     return `<button type="button" class="chip" data-f="${esc(n)}" aria-pressed="${filter===n}">${n==='all'?'Everyone':esc(n)} (${k})</button>`}).join('')+
     `<label class="toggle"><input type="checkbox" id="sd" ${showDone?'checked':''}> Show done</label>`+
