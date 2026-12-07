@@ -58,8 +58,9 @@ button{font:800 16px Nunito,sans-serif;min-height:44px;border-radius:999px;borde
 .meta{font-size:13px;color:#6b5434;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .acts button{min-height:36px;padding:0 12px;font-size:14px;background:#fff8;color:var(--tagink);border:1px solid #8a6a3d66}
-.acts button.del{color:#8b0c20}
-.acts button.yes{background:var(--berry);color:#fff;border-color:var(--berry)}
+.acts button.arc{color:#5a4526}
+.arch .tag{opacity:.6;filter:grayscale(.5)}
+.stamp.gray{border-color:#5a4526;color:#5a4526}
 .done .tag{opacity:.72}
 .done .task{text-decoration:line-through;text-decoration-color:#8a6a3d}
 .stamp{position:absolute;right:10px;top:26px;transform:rotate(-12deg);border:2.5px solid var(--pine);color:var(--pine);font-weight:800;font-size:14px;padding:1px 8px;border-radius:6px;background:#fff6}
@@ -124,12 +125,12 @@ async function api(q='',opt={}){
   if(!r.ok)throw new Error('HTTP '+r.status);
   return r.status===204||opt.method&&opt.method!=='GET'?null:r.json();
 }
-let tasks=[],filter='all',showDone=true,known=new Set(),confirmId=null,first=true,busy=false;
+let tasks=[],filter='all',showDone=true,showArch=false,known=new Set(),first=true,busy=false;
 async function load(){
   if(busy)return;busy=true;
   try{
-    const rows=await api('?select=id,to_name,task,done,created_at&order=created_at.desc&limit=500');
-    tasks=rows.map(v=>({id:String(v.id),to:String(v.to_name||'Someone').slice(0,40),text:String(v.task||'').slice(0,280),at:Date.parse(v.created_at)||0,done:!!v.done}));
+    const rows=await api('?select=id,to_name,task,done,archived,created_at&order=created_at.desc&limit=500');
+    tasks=rows.map(v=>({id:String(v.id),to:String(v.to_name||'Someone').slice(0,40),text:String(v.task||'').slice(0,280),at:Date.parse(v.created_at)||0,done:!!v.done,arch:!!v.archived}));
     if(/Connect|reach|offline/.test($('msg').textContent))msg('');
     $('go').disabled=false;render();
   }catch(e){msg(tasks.length?'You seem to be offline. Showing the last tasks loaded.':'Can’t reach the task wall. Check your internet and pull to refresh.',true);
@@ -146,35 +147,36 @@ function render(){
   const names=[...new Set(tasks.map(t=>t.to))].sort((a,b)=>a.localeCompare(b));
   $('names').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
   if(filter!=='all'&&!names.includes(filter))filter='all';
-  $('bar').innerHTML=['all',...names].map(n=>{const k=n==='all'?tasks.length:tasks.filter(t=>t.to===n).length;
+  const live=tasks.filter(t=>!t.arch),nArch=tasks.length-live.length;
+  $('bar').innerHTML=['all',...names].map(n=>{const k=n==='all'?live.length:live.filter(t=>t.to===n).length;
     return `<button type="button" class="chip" data-f="${esc(n)}" aria-pressed="${filter===n}">${n==='all'?'Everyone':esc(n)} (${k})</button>`}).join('')+
-    `<label class="toggle"><input type="checkbox" id="sd" ${showDone?'checked':''}> Show done</label>`;
-  const list=tasks.filter(t=>(filter==='all'||t.to===filter)&&(showDone||!t.done));
+    `<label class="toggle"><input type="checkbox" id="sd" ${showDone?'checked':''}> Show done</label>`+
+    `<label class="toggle" style="margin-left:0"><input type="checkbox" id="sa" ${showArch?'checked':''}> Show archived (${nArch})</label>`;
+  const list=tasks.filter(t=>(filter==='all'||t.to===filter)&&(showDone||!t.done)&&(showArch||!t.arch));
   if(!list.length){$('wall').innerHTML=`<div class="empty">${tasks.length?'No tasks match this view.':'No tasks yet. Be the first Chris Mom to post one!'}</div>`;return}
-  $('wall').innerHTML=list.map(t=>`<div class="holder${t.done?' done':''}${known.has(t.id)||first?'':' new'}">
+  $('wall').innerHTML=list.map(t=>`<div class="holder${t.done?' done':''}${t.arch?' arch':''}${known.has(t.id)||first?'':' new'}">
     <article class="tag" style="--r:${tilt(t.id)}deg">
-      ${t.done?'<span class="stamp">Done</span>':''}
+      ${t.arch?'<span class="stamp gray">Archived</span>':t.done?'<span class="stamp">Done</span>':''}
       <div class="to"><small>For</small>${esc(t.to)}</div>
       <div class="task">${esc(t.text)}</div>
       <div class="meta"><span>from a Chris Mom · ${esc(ago(t.at))}</span>
-        <span class="acts">${confirmId===t.id
-          ?`<button type="button" class="yes" data-a="del" data-id="${esc(t.id)}">Yes, remove</button><button type="button" data-a="cancel">Keep</button>`
-          :`<button type="button" data-a="done" data-id="${esc(t.id)}">${t.done?'Undo':'Mark done'}</button><button type="button" class="del" data-a="ask" data-id="${esc(t.id)}">Remove</button>`}</span></div>
+        <span class="acts">${t.arch
+          ?`<button type="button" data-a="arch" data-id="${esc(t.id)}">Restore</button>`
+          :`<button type="button" data-a="done" data-id="${esc(t.id)}">${t.done?'Undo':'Mark done'}</button><button type="button" class="arc" data-a="arch" data-id="${esc(t.id)}">Archive</button>`}</span></div>
     </article></div>`).join('');
   first=false;tasks.forEach(t=>known.add(t.id));
 }
 
 $('bar').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;render()}});
-$('bar').addEventListener('change',e=>{if(e.target.id==='sd'){showDone=e.target.checked;render()}});
+$('bar').addEventListener('change',e=>{if(e.target.id==='sd'){showDone=e.target.checked;render()}if(e.target.id==='sa'){showArch=e.target.checked;render()}});
 $('wall').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
-  if(a==='ask'){confirmId=id;render();return}
-  if(a==='cancel'){confirmId=null;render();return}
   const t=tasks.find(x=>x.id===id);if(!t)return;b.disabled=true;
   try{
     const q='?id=eq.'+encodeURIComponent(id);
     if(a==='done'){await api(q,{method:'PATCH',body:JSON.stringify({done:!t.done})});t.done=!t.done}
-    if(a==='del'){confirmId=null;await api(q,{method:'DELETE'});tasks=tasks.filter(x=>x.id!==id)}
+    if(a==='arch'){await api(q,{method:'PATCH',body:JSON.stringify({archived:!t.arch})});t.arch=!t.arch;
+      msg(t.arch?'Task archived. Tick “Show archived” to see or restore it.':'Task restored to the wall.')}
     render();load();
   }catch(err){msg('Could not update that task. Please try again.',true);b.disabled=false}
 });
@@ -194,7 +196,7 @@ $('f').addEventListener('submit',async e=>{
 });
 
 load();
-setInterval(()=>{if(!document.hidden&&!confirmId)load()},15000);
+setInterval(()=>{if(!document.hidden)load()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
